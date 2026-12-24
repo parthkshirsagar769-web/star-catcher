@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Star Catcher</title>
+<meta name="claude:search" content="A simple arcade game where you move a basket to catch falling stars. Play by dragging or with the arrow keys. Three missed stars ends the round, and stars fall faster as your score rises.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#dfe9ff;--sky:#24316b;--ink:#182048;--star:#ffd23f;--basket:#ff7a59;--onsky:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1430;--sky:#1c2556;--ink:#eef1ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1430;--sky:#1c2556;--ink:#eef1ff}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:600 18px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+*{box-sizing:border-box}
+header{width:min(100%,420px);display:flex;justify-content:space-between;padding:12px}
+main{position:relative;flex:1;min-height:0;width:min(100%,420px);padding:0 12px 12px}
+canvas{width:100%;height:100%;background:var(--sky);border-radius:16px;touch-action:none;display:block}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--onsky);text-align:center}
+#over[hidden]{display:none}
+button{font:inherit;border:0;border-radius:999px;padding:12px 32px;background:var(--star);color:#182048;cursor:pointer}
+</style>
+</head>
+<body>
+<header><span id="score">Score: 0</span><span id="lives">Lives: 3</span></header>
+<main>
+<canvas id="c" aria-label="Game area"></canvas>
+<div id="over"><div id="msg">Catch the falling stars.<br>Drag or use ← →</div><button id="btn">Start game</button></div>
+</main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+let W,H,px,stars,score,lives,on=false,last=0,wait=0,keys={};
+function size(){const r=c.getBoundingClientRect();W=c.width=r.width;H=c.height=r.height;px=Math.min(px??W/2,W)}
+addEventListener('resize',()=>{size();draw()});
+function start(){stars=[];score=0;lives=3;wait=0;px=W/2;on=true;$('over').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
+function hud(){$('score').textContent='Score: '+score;$('lives').textContent='Lives: '+lives}
+function loop(t){
+  if(!on)return;
+  const dt=Math.min((t-last)/1000,.05);last=t;
+  px+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*420*dt;
+  px=Math.max(36,Math.min(W-36,px));
+  wait-=dt;
+  if(wait<=0){stars.push({x:20+Math.random()*(W-40),y:-15});wait=Math.max(.45,1.1-score*.02)}
+  for(const s of stars){
+    s.y+=(150+score*7)*dt;
+    if(s.y>H-44&&s.y<H-16&&Math.abs(s.x-px)<48){s.done=1;score++;hud()}
+    else if(s.y>H+15){s.done=1;lives--;hud()}
+  }
+  stars=stars.filter(s=>!s.done);
+  draw();
+  if(lives<=0){on=false;$('msg').textContent='Game over. You caught '+score+'.';$('btn').textContent='Play again';$('over').hidden=false;return}
+  requestAnimationFrame(loop)
+}
+function draw(){
+  x.clearRect(0,0,W,H);
+  x.fillStyle='#ffd23f';
+  for(const s of stars||[]){
+    x.beginPath();
+    for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?6:14;x.lineTo(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r)}
+    x.fill()
+  }
+  if(on){x.fillStyle='#ff7a59';x.beginPath();x.roundRect(px-36,H-32,72,18,[2,2,14,14]);x.fill()}
+}
+function point(e){px=e.clientX-c.getBoundingClientRect().left}
+c.addEventListener('pointerdown',point);c.addEventListener('pointermove',point);
+addEventListener('keydown',e=>{keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=0);
+$('btn').onclick=start;
+size();
+</script>
+</body>
+</html>
